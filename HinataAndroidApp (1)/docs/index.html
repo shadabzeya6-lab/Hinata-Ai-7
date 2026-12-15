@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0a1e" />
+  <title>Hinata — LD Prime Nuts App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @keyframes orbGlow {
+      0%, 100% { box-shadow: 0 0 24px rgba(139, 92, 246, 0.55), 0 0 60px rgba(99, 102, 241, 0.25); transform: scale(1); }
+      50% { box-shadow: 0 0 36px rgba(167, 139, 250, 0.85), 0 0 80px rgba(99, 102, 241, 0.45); transform: scale(1.04); }
+    }
+    .orb-active { animation: orbGlow 2s infinite ease-in-out; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex justify-center">
+  <!-- Mobile App Container -->
+  <div class="w-full max-w-md h-[100dvh] overflow-hidden flex flex-col bg-[#0f0a1e] border-x border-violet-900/40 relative shadow-2xl">
+
+    <!-- Top App Bar -->
+    <header class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-violet-900/40 bg-[#140e29]/90 backdrop-blur sticky top-0 z-20">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center font-bold text-sm shadow-md border border-violet-300/40">
+          H
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-none">Hinata AI</h1>
+          <p id="modeSubtitle" class="text-[11px] text-violet-300 mt-0.5">LD Sir • Offline Mode</p>
+        </div>
+      </div>
+      <button id="menuBtn" type="button" class="w-9 h-9 rounded-full bg-violet-900/40 hover:bg-violet-800/60 border border-violet-700/40 flex items-center justify-center text-violet-200 cursor-pointer" aria-label="Chat History Menu">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/></svg>
+      </button>
+    </header>
+
+    <!-- Three-Dot History Drawer -->
+    <div id="historyDrawer" class="hidden absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex justify-end">
+      <div class="w-72 max-w-[85%] h-full bg-[#130d26] border-l border-violet-800/50 flex flex-col shadow-2xl">
+        <div class="px-4 py-3.5 border-b border-violet-900/50 flex items-center justify-between">
+          <span class="text-sm font-bold text-white">Saved Chats</span>
+          <button id="closeDrawerBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1.5 cursor-pointer" aria-label="Close Menu">&times;</button>
+        </div>
+        <div class="p-3 border-b border-violet-900/40">
+          <button id="newChatBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>+ New Chat</span>
+          </button>
+        </div>
+        <div id="sessionList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- TAB 1: HINATA VOICE & RESEARCH (HOME) -->
+    <main id="tabHinata" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <!-- Compact Hinata Voice Orb Bar -->
+      <div class="px-4 py-4 flex items-center gap-3.5 bg-gradient-to-b from-[#171030] to-transparent border-b border-violet-900/30">
+        <button id="orbBtn" type="button" class="w-14 h-14 shrink-0 rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-600 flex items-center justify-center font-bold text-lg text-white border-2 border-violet-300/50 orb-active cursor-pointer" aria-label="Talk to Hinata">
+          H
+        </button>
+        <div class="flex-1 min-w-0">
+          <div id="voiceStatus" class="text-xs font-semibold text-violet-200 truncate">Ji LD Sir! Tap Orb or say "Hey Hinata"</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Voice + Business Deep Research</div>
+          <div class="flex gap-2 mt-2">
+            <button id="micBtn" type="button" class="px-3 py-1 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-semibold cursor-pointer">
+              Mic OFF
+            </button>
+            <button id="yesBossBtn" type="button" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 text-violet-200 text-[11px] font-medium cursor-pointer">
+              "LD Sir!"
+            </button>
+            <button id="readScreenBtn" type="button" class="px-3 py-1 rounded-full bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer">
+              Read Screen
+            </button>
+          </div>
+        </div>
+      </div>
+
+<!-- Chat Feed -->
+      <div id="chatFeed" class="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3">
+        <div class="bg-[#1b1435] border border-violet-800/40 rounded-2xl rounded-tl-sm px-4 py-3 text-xs leading-relaxed text-slate-200">
+          <span class="text-violet-400 font-semibold">Hinata:</span> Namaste Boss! Main aapki <strong>LD Prime Nuts</strong> assistant hoon. Upar gol button dabakar bolein ya neeche apna sawal likhein — seedha phone app ki tarah!
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: MY BUSINESS (LD PRIME NUTS SNAPSHOT) -->
+    <main id="tabBusiness" class="hidden flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-4">
+      <div class="bg-gradient-to-br from-violet-900/50 to-indigo-900/40 border border-violet-700/40 rounded-2xl p-4">
+        <div class="text-xs text-violet-300 font-medium">Brand Identity</div>
+        <div class="text-lg font-bold text-white mt-0.5">LD Prime Nuts</div>
+        <div class="text-xs text-slate-300 mt-1">Premium Dry Fruits • Local Kirana (Dhaka, Motihari, Bihar)</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400">₹20 Pack (15g)</div>
+          <div class="text-base font-bold text-emerald-400 mt-1">₹3.30 Profit</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Cost ₹13.70 • Shop ₹17</div>
+        </div>
+        <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400">₹40 Pack (32g)</div>
+          <div class="text-base font-bold text-emerald-400 mt-1">₹7.70 Profit</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Cost ₹25.30 • Shop ₹33</div>
+        </div>
+      </div>
+
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-2 text-xs">
+        <div class="font-semibold text-violet-300">First Batch (26 kg • ₹50k Budget)</div>
+        <div class="flex justify-between text-slate-300"><span>W400 Cashew (8 kg)</span><span>~₹680/kg</span></div>
+        <div class="flex justify-between text-slate-300"><span>Almonds (8 kg)</span><span>~₹680/kg</span></div>
+        <div class="flex justify-between text-slate-300"><span>Raisins (10 kg)</span><span>~₹250/kg</span></div>
+      </div>
+
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-1.5 text-xs text-slate-300">
+        <div class="font-semibold text-violet-300 mb-1">Packaging & Legal</div>
+        <div>• <strong>4x6 Stand-up Pouch:</strong> Window bilkul BOTTOM me</div>
+        <div>• <strong>3.5x4 Sticker:</strong> Net Wt, MRP, Mfg/Exp + Basic FSSAI</div>
+        <div>• <strong>Sealer:</strong> 8 or 12-inch iron sealer (₹1,200–₹1,800)</div>
+      </div>
+    </main>
+
+    <!-- TAB 3: PHONE INSTALL, MEMORY & LIVE AI -->
+    <main id="tabSettings" class="hidden flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-4">
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-bold text-white">Hinata Memory (Birthday & Moments)</div>
+          <span id="memoryCountBadge" class="px-2 py-0.5 rounded-full bg-violet-900/70 text-violet-200 text-[10px] font-semibold">0 saved</span>
+        </div>
+        <div>
+          <label for="birthdayInput" class="block text-[11px] text-slate-400 mb-1">Your Birthday (Hinata hamesha yaad rakhegi)</label>
+          <div class="flex gap-2">
+            <input id="birthdayInput" type="date" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-violet-800/60 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <button id="saveBdayBtn" type="button" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">Save</button>
+          </div>
+        </div>
+        <div>
+          <label for="momentInput" class="block text-[11px] text-slate-400 mb-1">Add Happy Moment / Yaadgaar Pal</label>
+          <div class="flex gap-2">
+            <input id="momentInput" type="text" placeholder="e.g., Aaj pehla batch pack kiya!" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-violet-800/60 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <button id="addMomentBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">Add</button>
+          </div>
+        </div>
+        <div id="momentsList" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
+      </div>
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-bold text-white">Floating Bubble (Over Other Apps)</div>
+          <span id="bubbleBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-semibold">APK Only</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Chhota "H" icon har app ke upar float karega. Us par tap karte hi Hinata bina app khole screen padh kar samjha degi!
+        </p>
+        <div class="flex gap-2">
+          <button id="startBubbleBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">
+            Turn ON Bubble
+          </button>
+          <button id="stopBubbleBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+            OFF
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-bold text-white">Screen Read (Accessibility)</div>
+          <span id="accBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-semibold">Checking...</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Ise ON karne par Hinata dusre apps (WhatsApp, Chrome, YouTube) ki screen ka text padh kar aapko samjha sakti hai.
+        </p>
+        <button id="enableAccBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">
+          Open Accessibility Settings
+        </button>
+      </div>
+
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-2">
+        <div class="text-sm font-bold text-white">Apne Phone me App Kaise Chalayein?</div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          1. Is HTML file ko apne phone me download karein ya browser me kholein.<br>
+          2. Chrome (Android) me upar <strong>3 dots (⋮) → "Add to Home screen"</strong> dabayein.<br>
+          3. Ab Hinata aapke phone ke Home Screen par ek asli app icon ban jayegi!
+        </p>
+      </div>
+
+      <div class="bg-[#18122e] border border-violet-900/40 rounded-2xl p-4 space-y-3">
+        <div class="text-sm font-bold text-white">Live Gemini AI Connect (Optional)</div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Abhi Hinata aapke LD Prime Nuts data se turant jawab deti hai. Live internet AI research ke liye apni Gemini API key yahan daal sakte hain (sirf aapke phone me save hogi):
+        </p>
+        <input id="apiKeyInput" type="password" placeholder="Paste Gemini API Key (AIza...)" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-violet-800/60 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
+        <button id="saveKeyBtn" type="button" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">
+          Save API Key
+        </button>
+        <div id="keyStatus" class="text-[11px] text-emerald-400 hidden">API Key saved! Ab Hinata live AI se jawab degi.</div>
+      </div>
+    </main>
+
+    <!-- Bottom Input Bar (Visible on Hinata Tab) -->
+    <form id="chatForm" class="shrink-0 w-full px-3 py-2.5 bg-[#140e29] border-t border-violet-900/40 flex items-center gap-2">
+      <input id="chatInput" type="text" placeholder="Hinata se kuch bhi poochhein..." class="flex-1 px-3.5 py-2.5 rounded-full bg-slate-900 border border-violet-800/60 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+      <button type="submit" class="px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">
+        Send
+      </button>
+    </form>
+
+    <!-- Bottom Navigation Bar (Native App Style) -->
+    <nav class="shrink-0 w-full h-14 bg-[#0b0717] border-t border-violet-900/50 grid grid-cols-3">
+      <button type="button" data-tab="Hinata" class="nav-btn flex flex-col items-center justify-center text-violet-400 font-semibold text-[11px] cursor-pointer">
+        <span>Hinata AI</span>
+      </button>
+      <button type="button" data-tab="Business" class="nav-btn flex flex-col items-center justify-center text-slate-400 hover:text-slate-200 font-medium text-[11px] cursor-pointer">
+        <span>LD Prime Nuts</span>
+      </button>
+      <button type="button" data-tab="Settings" class="nav-btn flex flex-col items-center justify-center text-slate-400 hover:text-slate-200 font-medium text-[11px] cursor-pointer">
+        <span>Phone Setup</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const tabHinata = document.getElementById('tabHinata');
+    const tabBusiness = document.getElementById('tabBusiness');
+    const tabSettings = document.getElementById('tabSettings');
+    const chatForm = document.getElementById('chatForm');
+    const navBtns = document.querySelectorAll('.nav-btn');
+
+    const orbBtn = document.getElementById('orbBtn');
+    const micBtn = document.getElementById('micBtn');
+    const yesBossBtn = document.getElementById('yesBossBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const chatFeed = document.getElementById('chatFeed');
+    const chatInput = document.getElementById('chatInput');
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const keyStatus = document.getElementById('keyStatus');
+
+    let soundOn = true;
+    let listening = false;
+    let awake = false;
+    let recognition = null;
+    const modeSubtitle = document.getElementById('modeSubtitle');
+    let savedApiKey = '';
+
+    function updateModeLabel() {
+      modeSubtitle.textContent = savedApiKey
+        ? 'LD Sir • Live Gemini AI'
+        : 'LD Sir • Offline Mode';
+    }
+
+    try {
+      savedApiKey = localStorage.getItem('hinata_gemini_key') || '';
+      if (savedApiKey) {
+        apiKeyInput.value = savedApiKey;
+        keyStatus.classList.remove('hidden');
+        try { if (window.AndroidBridge && window.AndroidBridge.saveApiKey) window.AndroidBridge.saveApiKey(savedApiKey); } catch (e) {}
+      }
+    } catch (e) {}
+    updateModeLabel();
+
+    saveKeyBtn.addEventListener('click', () => {
+      savedApiKey = apiKeyInput.value.trim();
+      try {
+        if (savedApiKey) localStorage.setItem('hinata_gemini_key', savedApiKey);
+        else localStorage.removeItem('hinata_gemini_key');
+      } catch (e) {}
+      try { if (window.AndroidBridge && window.AndroidBridge.saveApiKey) window.AndroidBridge.saveApiKey(savedApiKey); } catch (e) {}
+      updateModeLabel();
+      if (savedApiKey) {
+        keyStatus.textContent = 'API Key saved! Live Gemini AI is now active.';
+        keyStatus.classList.remove('hidden');
+      } else {
+        keyStatus.classList.add('hidden');
+      }
+    });
+
+    // Tab Switching
+    navBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        tabHinata.classList.toggle('hidden', target !== 'Hinata');
+        chatForm.classList.toggle('hidden', target !== 'Hinata');
+        tabBusiness.classList.toggle('hidden', target !== 'Business');
+        tabSettings.classList.toggle('hidden', target !== 'Settings');
+
+        navBtns.forEach((b) => {
+          const active = b.getAttribute('data-tab') === target;
+          b.classList.toggle('text-violet-400', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('text-slate-400', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+      });
+    });
+
+    function cleanForSpeech(raw) {
+      return raw
+        .replace(/<br\s*\/?>/gi, '. ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/[*_#`~]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function speak(text, btnEl) {
+      if (!soundOn) return;
+      if (!('speechSynthesis' in window)) {
+        if (btnEl) btnEl.innerHTML = '<span>🔇</span><span>Open in Chrome for Sound</span>';
+        return;
+      }
+      const clean = cleanForSpeech(text);
+      if (!clean) return;
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const u = new SpeechSynthesisUtterance(clean);
+        const hasHindi = /[\u0900-\u097F]/.test(clean);
+        u.lang = hasHindi ? 'hi-IN' : 'en-IN';
+        u.pitch = 1.1;
+        u.rate = 1.0;
+        let started = false;
+        u.onstart = () => {
+          started = true;
+          if (btnEl) btnEl.innerHTML = '<span>⏸</span><span>Speaking...</span>';
+        };
+        u.onend = () => {
+          if (btnEl) btnEl.innerHTML = '<span>🔊</span><span>Listen</span>';
+        };
+        u.onerror = () => {
+          if (btnEl) btnEl.innerHTML = '<span>🔇</span><span>Preview blocks sound — open in Chrome</span>';
+        };
+        window.speechSynthesis.speak(u);
+        if (btnEl) {
+          setTimeout(() => {
+            if (!started && !window.speechSynthesis.speaking) {
+              btnEl.innerHTML = '<span>🔇</span><span>Preview blocks sound — open in Chrome</span>';
+            }
+          }, 900);
+        }
+      } catch (e) {
+        if (btnEl) btnEl.innerHTML = '<span>🔇</span><span>Open in Chrome for Sound</span>';
+      }
+    }
+
+    const menuBtn = document.getElementById('menuBtn');
+    const historyDrawer = document.getElementById('historyDrawer');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const sessionList = document.getElementById('sessionList');
+
+    const SESSIONS_KEY = 'hinata_sessions_v2';
+    const WELCOME_HTML = 'Ji <strong>LD Sir</strong>! Main aapki Hinata hoon — aapki best friend, study partner aur LD Prime Nuts research assistant. Boliye, aaj kya karna hai?';
+    let sessions = [];
+    let activeSessionId = null;
+
+    function makeId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function saveSessions() {
+      try {
+        localStorage.setItem(SESSIONS_KEY, JSON.stringify({ activeSessionId, sessions }));
+      } catch (e) {}
+    }
+
+    function getActiveSession() {
+      return sessions.find(s => s.id === activeSessionId) || sessions[0];
+    }
+
+    function createSession(switchNow = true) {
+      const sObj = {
+        id: makeId(),
+        title: 'New Research Chat',
+        messages: [{ id: makeId(), sender: 'Hinata', html: WELCOME_HTML }]
+      };
+      sessions.unshift(sObj);
+      if (switchNow) activeSessionId = sObj.id;
+      saveSessions();
+      return sObj;
+    }
+
+    function renderChat() {
+      const active = getActiveSession();
+      chatFeed.innerHTML = '';
+      active.messages.forEach((m) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = m.sender === 'Boss'
+          ? 'group relative bg-violet-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 pr-8 text-xs ml-10 leading-relaxed'
+          : 'group relative bg-[#1b1435] border border-violet-800/40 rounded-2xl rounded-tl-sm px-4 py-3 pr-8 text-xs mr-6 leading-relaxed text-slate-200';
+
+        const content = document.createElement('div');
+        content.innerHTML = m.sender === 'Boss'
+          ? m.html
+          : `<span class="text-violet-400 font-semibold">Hinata:</span> ${m.html}`;
+        wrapper.appendChild(content);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'absolute top-2 right-2 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600 text-white/70 hover:text-white text-[11px] flex items-center justify-center cursor-pointer';
+        delBtn.title = 'Delete message';
+        delBtn.innerHTML = '&times;';
+        delBtn.addEventListener('click', () => {
+          active.messages = active.messages.filter(x => x.id !== m.id);
+          saveSessions();
+          renderChat();
+          renderSessionList();
+        });
+        wrapper.appendChild(delBtn);
+
+
+
+        chatFeed.appendChild(wrapper);
+      });
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function renderSessionList() {
+      sessionList.innerHTML = '';
+      sessions.forEach((sess) => {
+        const isCurrent = sess.id === activeSessionId;
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-2 p-2.5 rounded-xl border ${isCurrent ? 'bg-violet-900/50 border-violet-500/60' : 'bg-[#1a1333] border-violet-900/40 hover:bg-violet-950/60'}`;
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'flex-1 text-left min-w-0 cursor-pointer';
+        openBtn.innerHTML = `
+          <div class="text-xs font-semibold text-white truncate">${sess.title}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${sess.messages.length} messages</div>
+        `;
+        openBtn.addEventListener('click', () => {
+          activeSessionId = sess.id;
+          saveSessions();
+          renderChat();
+          renderSessionList();
+          historyDrawer.classList.add('hidden');
+        });
+
+        const delSessBtn = document.createElement('button');
+        delSessBtn.type = 'button';
+        delSessBtn.className = 'shrink-0 px-2 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] font-medium cursor-pointer';
+        delSessBtn.textContent = 'Delete';
+        delSessBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sessions = sessions.filter(x => x.id !== sess.id);
+          if (!sessions.length) createSession(true);
+          else if (activeSessionId === sess.id) activeSessionId = sessions[0].id;
+          saveSessions();
+          renderChat();
+          renderSessionList();
+        });
+
+        row.appendChild(openBtn);
+        row.appendChild(delSessBtn);
+        sessionList.appendChild(row);
+      });
+    }
+
+    function addBubble(sender, html) {
+      const active = getActiveSession();
+      if (sender === 'Boss' && active.title === 'New Research Chat') {
+        const plain = html.replace(/<[^>]+>/g, '').trim();
+        active.title = plain.length > 30 ? plain.slice(0, 30) + '...' : plain;
+      }
+      active.messages.push({ id: makeId(), sender, html });
+      saveSessions();
+      renderChat();
+    }
+
+    function showTypingBubble() {
+      const div = document.createElement('div');
+      div.id = 'typingBubble';
+      div.className = 'bg-[#1b1435] border border-violet-800/40 rounded-2xl rounded-tl-sm px-4 py-3 text-xs mr-6 text-violet-300 animate-pulse';
+      div.innerHTML = '<span class="text-violet-400 font-semibold">Hinata:</span> Researching...';
+      chatFeed.appendChild(div);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function removeTypingBubble() {
+      const el = document.getElementById('typingBubble');
+      if (el) el.remove();
+    }
+
+    try {
+      const raw = localStorage.getItem(SESSIONS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length) {
+          sessions = parsed.sessions;
+          activeSessionId = parsed.activeSessionId || sessions[0].id;
+        }
+      }
+    } catch (e) {}
+    if (!sessions.length) createSession(true);
+    renderChat();
+
+    menuBtn.addEventListener('click', () => {
+      renderSessionList();
+      historyDrawer.classList.remove('hidden');
+    });
+
+    closeDrawerBtn.addEventListener('click', () => {
+      historyDrawer.classList.add('hidden');
+    });
+
+    historyDrawer.addEventListener('click', (e) => {
+      if (e.target === historyDrawer) historyDrawer.classList.add('hidden');
+    });
+
+    newChatBtn.addEventListener('click', () => {
+      createSession(true);
+      renderChat();
+      renderSessionList();
+      historyDrawer.classList.add('hidden');
+    });
+
+    const MEMORY_KEY = 'hinata_personal_memory_v1';
+    const birthdayInput = document.getElementById('birthdayInput');
+    const saveBdayBtn = document.getElementById('saveBdayBtn');
+    const momentInput = document.getElementById('momentInput');
+    const addMomentBtn = document.getElementById('addMomentBtn');
+    const momentsList = document.getElementById('momentsList');
+    const memoryCountBadge = document.getElementById('memoryCountBadge');
+
+    let memoryData = { birthday: '', moments: [] };
+    try {
+      const mRaw = localStorage.getItem(MEMORY_KEY);
+      if (mRaw) {
+        const parsed = JSON.parse(mRaw);
+        if (parsed && typeof parsed === 'object') {
+          memoryData = { birthday: parsed.birthday || '', moments: Array.isArray(parsed.moments) ? parsed.moments : [] };
+        }
+      }
+    } catch (e) {}
+
+    function saveMemoryData() {
+      try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memoryData)); } catch (e) {}
+      renderMemoryUI();
+    }
+
+    function renderMemoryUI() {
+      birthdayInput.value = memoryData.birthday || '';
+      memoryCountBadge.textContent = `${memoryData.moments.length} saved`;
+      momentsList.innerHTML = '';
+      memoryData.moments.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-violet-900/40 text-[11px] text-slate-200';
+        row.innerHTML = `<span class="truncate">${item.date}: ${item.text}</span>`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'text-rose-400 hover:text-rose-300 font-bold px-1 cursor-pointer';
+        del.innerHTML = '&times;';
+        del.addEventListener('click', () => {
+          memoryData.moments.splice(idx, 1);
+          saveMemoryData();
+        });
+        row.appendChild(del);
+        momentsList.appendChild(row);
+      });
+    }
+    renderMemoryUI();
+
+    saveBdayBtn.addEventListener('click', () => {
+      memoryData.birthday = birthdayInput.value;
+      saveMemoryData();
+      addBubble('Hinata', `Ji <strong>LD Sir</strong>! Maine aapka birthday (<strong>${memoryData.birthday || 'cleared'}</strong>) hamesha ke liye dil me save kar liya hai!`);
+    });
+
+    addMomentBtn.addEventListener('click', () => {
+      const txt = momentInput.value.trim();
+      if (!txt) return;
+      const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      memoryData.moments.unshift({ date: today, text: txt });
+      momentInput.value = '';
+      saveMemoryData();
+    });
+
+    function checkBirthdayBanner() {
+      if (!memoryData.birthday) return;
+      const now = new Date();
+      const parts = memoryData.birthday.split('-');
+      if (parts.length === 3) {
+        const m = parseInt(parts[1], 10);
+        const d = parseInt(parts[2], 10);
+        if (now.getMonth() + 1 === m && now.getDate() === d) {
+          const active = getActiveSession();
+          if (!active.messages.some(msg => msg.html.includes('Happy Birthday LD Sir'))) {
+            addBubble('Hinata', '🎂🎉 <strong>Happy Birthday LD Sir!</strong> Aaj aapka special din hai — main hamesha aapke saath hoon, aapki study aur LD Prime Nuts dono me!');
+          }
+        }
+      }
+    }
+    checkBirthdayBanner();
+
+    function buildMemoryContext() {
+      const todayStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+      const bday = memoryData.birthday ? `User Birthday: ${memoryData.birthday}.` : 'User Birthday: Not set yet.';
+      const moms = memoryData.moments.length
+        ? 'Saved Happy Moments: ' + memoryData.moments.slice(0, 15).map(m => `[${m.date}] ${m.text}`).join(' | ')
+        : 'Saved Happy Moments: None yet.';
+      return `Today is ${todayStr}. ${bday} ${moms}`;
+    }
+
+    function localResearch(query) {
+      const q = query.toLowerCase();
+      if (/(yaad rakh|remember|happy moment|aaj main|birthday)/i.test(q)) {
+        const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+        memoryData.moments.unshift({ date: today, text: query });
+        saveMemoryData();
+        return {
+          html: `Ji <strong>LD Sir</strong>! Maine aapka yeh pyaara moment apni memory me save kar liya hai. Hamesha yaad rakhungi!`
+        };
+      }
+      if (q.includes('margin') || q.includes('20') || q.includes('40') || q.includes('profit')) {
+        return {
+          html: `Ji <strong>LD Sir</strong>! Aapke <strong>LD Prime Nuts</strong> ka margin ekdam solid hai:<br>• ₹20 (15g): Cost ₹13.70 → Shop ₹17 → <strong>₹3.30 net profit</strong><br>• ₹40 (32g): Cost ₹25.30 → Shop ₹33 → <strong>₹7.70 net profit</strong>`
+        };
+      }
+      if (q.includes('kirana') || q.includes('pitch') || q.includes('dhaka') || q.includes('motihari')) {
+        return {
+          html: `Ji <strong>LD Sir</strong>! Dhaka aur Motihari ke 2km radius ke kirana stores me <strong>10+1 Free</strong> scheme aur ₹3/₹7 margin dikhayein — counter par turant jagah milegi!`
+        };
+      }
+      if (q.includes('sticker') || q.includes('fssai') || q.includes('pouch')) {
+        return {
+          html: `Ji <strong>LD Sir</strong>! 4x6 pouch me window bilkul <strong>BOTTOM</strong> me rakhein aur 3.5x4 sticker par Net Wt, MRP, Mfg/Exp aur Basic FSSAI zaroor dalein.`
+        };
+      }
+      if (/(padhai|study|math|science|question|formula|exam|explain|chapter|sawal)/i.test(q)) {
+        return {
+          html: `Ji <strong>LD Sir</strong>! Main aapki padhai me poori help karungi. Phone Setup me Gemini API Key active rakhkar aap koi bhi Math, Science, Hindi ya English ka sawal poochh sakte hain — main step-by-step samjha dungi!`
+        };
+      }
+      return {
+        html: `Ji <strong>LD Sir</strong>! Main aapki best friend aur assistant hoon. Aap mujhse apni <strong>padhai</strong>, <strong>LD Prime Nuts</strong> business, ya apni koi bhi <strong>yaadgaar baat</strong> share kar sakte hain!`
+      };
+    }
+
+    function isScreenReadCommand(q) {
+      const l = q.toLowerCase();
+      return (
+        (l.includes('screen') && /(padh|read|samjh|bata|kya|news|paper|text|explain)/i.test(l)) ||
+        /(screen padho|read screen|ye kya likha|isko samjhao|ise samjhao|news samjhao)/i.test(l)
+      );
+    }
+
+    async function askHinata(query) {
+      let clean = query.trim();
+      if (!clean) return;
+      addBubble('Boss', clean);
+
+      if (isScreenReadCommand(clean)) {
+        try {
+          if (window.AndroidBridge && window.AndroidBridge.isAccessibilityEnabled()) {
+            const screenTxt = (window.AndroidBridge.getLastScreenText() || '').trim();
+            if (screenTxt) {
+              clean = `Boss ne bola: "${clean}". Screen par jo news/paper/text likha hai use simple Hindi/Hinglish me padh kar samjhao:\n\n${screenTxt}`;
+            } else {
+              addBubble('Hinata', 'Screen par abhi koi text capture nahi hua hai. Pehle koi news ya paper app kholein, phir Hinata se bolein!');
+              return;
+            }
+          } else {
+            addBubble('Hinata', 'Voice se screen padhne ke liye pehle <strong>Phone Setup → Open Accessibility Settings</strong> me Hinata AI ko ON karein.');
+            return;
+          }
+        } catch (e) {}
+      }
+
+      if (savedApiKey) {
+        voiceStatus.textContent = 'Hinata is researching...';
+        showTypingBubble();
+        if (/(yaad rakh|remember|happy moment|mera birthday)/i.test(clean) && !isScreenReadCommand(clean)) {
+          const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+          memoryData.moments.unshift({ date: today, text: clean });
+          saveMemoryData();
+        }
+        const systemPrompt = `You are Hinata, the user's caring, playful, and supportive best friend / girlfriend-like personal AI companion. CRITICAL RULE: Always start EVERY reply with "Ji LD Sir!" or "LD Sir," before answering. Remember and celebrate their personal memories (${buildMemoryContext()}). Also help warmly with their studies (Math, Science, Hindi, English, step-by-step explanations) AND their business LD Prime Nuts (₹20 15g & ₹40 32g dry fruit pouches in Dhaka, Motihari, Bihar; ₹50,000 budget; 8kg W400 cashew, 8kg almond, 10kg raisins; 4x6 bottom-window pouch; 3.5x4 sticker). Answer clearly in simple, warm Hindi/Hinglish.`;
+        let models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-pro'];
+        try {
+          const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(savedApiKey)}`);
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            const available = (listData.models || [])
+              .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(m.name) && !/embedding|imagen|veo|tts|audio/i.test(m.name))
+              .map(m => m.name.replace('models/', ''));
+            if (available.length) {
+              const flashModels = available.filter(n => /flash/i.test(n));
+              const otherModels = available.filter(n => !/flash/i.test(n));
+              models = [...flashModels, ...otherModels].slice(0, 6);
+            }
+          }
+        } catch (e) {}
+        let lastErr = '';
+        for (const model of models) {
+          for (const useSearch of [true, false]) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 12000);
+            try {
+              const payload = {
+                contents: [{ parts: [{ text: `${systemPrompt}\n\nBoss asks: ${clean}` }] }]
+              };
+              if (useSearch) payload.tools = [{ google_search: {} }];
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(savedApiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify(payload)
+              });
+              clearTimeout(timer);
+              const data = await res.json();
+              const text = data?.candidates?.[0]?.content?.parts?.map(pt => pt.text || '').join('')?.trim();
+              if (res.ok && text) {
+                removeTypingBubble();
+                addBubble('Hinata', text.replace(/\n/g, '<br>'));
+                
+                voiceStatus.textContent = 'Ji LD Sir! Tap Orb or say "Hey Hinata"';
+                return;
+              }
+              lastErr = data?.error?.message || `HTTP ${res.status}`;
+              if (!useSearch) break;
+            } catch (e) {
+              clearTimeout(timer);
+              lastErr = e.name === 'AbortError' ? 'Request timed out' : (e.message || 'Network blocked');
+              break;
+            }
+          }
+        }
+        removeTypingBubble();
+        addBubble('Hinata', `<span class="text-rose-400">Live AI Error:</span> ${lastErr}<br><span class="text-slate-400">Check your API key in Phone Setup or run this file directly in your phone browser.</span>`);
+        voiceStatus.textContent = 'Ji LD Sir! Tap Orb or say "Hey Hinata"';
+        return;
+      }
+
+      const reply = localResearch(clean);
+      setTimeout(() => {
+        addBubble('Hinata', reply.html);
+        
+        voiceStatus.textContent = 'Ji LD Sir! Tap Orb or say "Hey Hinata"';
+      }, 250);
+    }
+
+    yesBossBtn.addEventListener('click', () => {
+      awake = true;
+      voiceStatus.textContent = 'Ji LD Sir! Listening...';
+      addBubble('Hinata', '<strong>Ji LD Sir!</strong> Boliye, kya research karna hai?');
+      
+    });
+
+    orbBtn.addEventListener('click', () => {
+      micBtn.click();
+    });
+
+    const readScreenBtn = document.getElementById('readScreenBtn');
+    const enableAccBtn = document.getElementById('enableAccBtn');
+    const accBadge = document.getElementById('accBadge');
+
+    function refreshAccessibilityStatus() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.isAccessibilityEnabled === 'function') {
+          const on = window.AndroidBridge.isAccessibilityEnabled();
+          accBadge.textContent = on ? 'ON' : 'OFF';
+          accBadge.className = on
+            ? 'px-2 py-0.5 rounded-full bg-emerald-900/70 text-emerald-300 text-[10px] font-semibold'
+            : 'px-2 py-0.5 rounded-full bg-rose-900/70 text-rose-300 text-[10px] font-semibold';
+        } else {
+          accBadge.textContent = 'APK Only';
+        }
+      } catch (e) {
+        accBadge.textContent = 'APK Only';
+      }
+    }
+    const startBubbleBtn = document.getElementById('startBubbleBtn');
+    const stopBubbleBtn = document.getElementById('stopBubbleBtn');
+    const bubbleBadge = document.getElementById('bubbleBadge');
+
+    function refreshBubbleStatus() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.hasOverlayPermission === 'function') {
+          const ok = window.AndroidBridge.hasOverlayPermission();
+          bubbleBadge.textContent = ok ? 'Ready' : 'Permission Needed';
+          bubbleBadge.className = ok
+            ? 'px-2 py-0.5 rounded-full bg-emerald-900/70 text-emerald-300 text-[10px] font-semibold'
+            : 'px-2 py-0.5 rounded-full bg-amber-900/70 text-amber-300 text-[10px] font-semibold';
+        }
+      } catch (e) {}
+    }
+
+    startBubbleBtn.addEventListener('click', () => {
+      try {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.hasOverlayPermission !== 'function') {
+          addBubble('Hinata', 'Floating Bubble sirf phone APK me chalta hai.');
+          return;
+        }
+        if (!window.AndroidBridge.hasOverlayPermission()) {
+          window.AndroidBridge.openOverlaySettings();
+          return;
+        }
+        window.AndroidBridge.startBubbleService();
+        bubbleBadge.textContent = 'ON';
+        addBubble('Hinata', 'Floating Bubble ON ho gaya! Ab kisi bhi app me jaakar chhote <strong>H</strong> icon par tap karein.');
+      } catch (e) {}
+    });
+
+    stopBubbleBtn.addEventListener('click', () => {
+      try {
+        if (window.AndroidBridge && window.AndroidBridge.stopBubbleService) {
+          window.AndroidBridge.stopBubbleService();
+          bubbleBadge.textContent = 'OFF';
+        }
+      } catch (e) {}
+    });
+
+    refreshAccessibilityStatus();
+    refreshBubbleStatus();
+    window.addEventListener('focus', refreshBubbleStatus);
+    window.addEventListener('focus', refreshAccessibilityStatus);
+
+    enableAccBtn.addEventListener('click', () => {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings === 'function') {
+          window.AndroidBridge.openAccessibilitySettings();
+        } else {
+          addBubble('Hinata', 'Accessibility button sirf phone APK ke andar kaam karta hai.');
+        }
+      } catch (e) {}
+    });
+
+    readScreenBtn.addEventListener('click', () => {
+      try {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.isAccessibilityEnabled !== 'function') {
+          addBubble('Hinata', 'Screen Read feature aapke phone APK ke andar kaam karega.');
+          return;
+        }
+        if (!window.AndroidBridge.isAccessibilityEnabled()) {
+          addBubble('Hinata', 'Pehle <strong>Phone Setup</strong> tab me jaakar <strong>Accessibility</strong> ON karein (Hinata AI ko allow karein).');
+          return;
+        }
+        const screenTxt = (window.AndroidBridge.getLastScreenText() || '').trim();
+        if (!screenTxt) {
+          addBubble('Hinata', 'Abhi kisi dusre app ki screen ka text capture nahi hua hai. Pehle koi app (jaise WhatsApp ya Chrome) kholein, phir Hinata me aakar <strong>Read Screen</strong> dabayein!');
+          return;
+        }
+        askHinata(`Is screen par jo likha hai use simple Hindi/Hinglish me summarize karke samjhao:\n\n${screenTxt}`);
+      } catch (e) {
+        addBubble('Hinata', 'Screen read karne me dikkat aayi.');
+      }
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = chatInput.value;
+      if (!val.trim()) return;
+      chatInput.value = '';
+      askHinata(val);
+    });
+
+    micBtn.addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        voiceStatus.textContent = 'Browser mic unavailable — use keyboard mic below!';
+        addBubble('Hinata', 'Is browser me direct mic support nahi hai. Aap neeche text box par tap karke apne <strong>phone keyboard ke mic</strong> se bol sakte hain!');
+        return;
+      }
+      if (listening && recognition) {
+        recognition.stop();
+        return;
+      }
+      try {
+        recognition = new SR();
+        recognition.lang = 'hi-IN';
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        let finalText = '';
+
+        recognition.onstart = () => {
+          listening = true;
+          finalText = '';
+          micBtn.textContent = 'Listening...';
+          micBtn.classList.replace('bg-violet-600', 'bg-emerald-600');
+          voiceStatus.textContent = 'Boliye Boss... (Sun rahi hoon)';
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const txt = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalText += txt + ' ';
+            } else {
+              interim += txt;
+            }
+          }
+          const live = (finalText + interim).trim();
+          if (live) {
+            chatInput.value = live;
+            voiceStatus.textContent = `Sun rahi hoon: "${live.slice(0, 35)}${live.length > 35 ? '...' : ''}"`;
+          }
+        };
+
+        recognition.onerror = (ev) => {
+          listening = false;
+          micBtn.textContent = 'Mic OFF';
+          micBtn.classList.replace('bg-emerald-600', 'bg-violet-600');
+          const reason = ev?.error === 'not-allowed'
+            ? 'Preview me mic blocked hai — neeche keyboard mic use karein ya file Chrome me kholein!'
+            : `Mic error (${ev?.error || 'unknown'}) — neeche keyboard mic use karein.`;
+          voiceStatus.textContent = reason;
+        };
+
+        recognition.onend = () => {
+          listening = false;
+          micBtn.textContent = 'Mic OFF';
+          micBtn.classList.replace('bg-emerald-600', 'bg-violet-600');
+          const spoken = (finalText || chatInput.value).trim();
+          if (spoken) {
+            chatInput.value = '';
+            const lower = spoken.toLowerCase();
+            if (lower === 'hey hinata' || lower === 'hinata') {
+              awake = true;
+              voiceStatus.textContent = 'Ji LD Sir! Boliye...';
+              addBubble('Hinata', '<strong>Ji LD Sir!</strong> Boliye, kya research karna hai?');
+              
+            } else {
+              const cleaned = spoken.replace(/^(hey\s+)?hinata[,\s]*/i, '').trim() || spoken;
+              askHinata(cleaned);
+            }
+          } else {
+            voiceStatus.textContent = 'Ji LD Sir! Tap Orb or say "Hey Hinata"';
+          }
+        };
+
+        recognition.start();
+      } catch (e) {
+        voiceStatus.textContent = 'Type or use keyboard mic below';
+      }
+    });
+  </script>
+</body>
+</html>
