@@ -12,9 +12,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Copy project files to root
-        run: cp -rf "HinataAndroidApp (1)/"* .
-
+      - name: Extract HinataAndroidApp
+        run: unzip -o "HinataAndroidApp (1).zip
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
