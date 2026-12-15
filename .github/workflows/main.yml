@@ -11,9 +11,15 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Extract HinataAndroidApp
-        run: unzip -o "HinataAndroidApp (1).zip
+      - name: Extract latest ZIP
+        run: |
+          LATEST=$(ls -S HinataAndroidApp*.zip | head -n 1)
+          echo "Extracting: $LATEST"
+          unzip -o "$LATEST"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
